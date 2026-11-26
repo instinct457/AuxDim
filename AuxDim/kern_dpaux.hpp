@@ -6,7 +6,7 @@
 //  IOI2CInterface, so no GPU registers are touched directly and the code does
 //  not depend on a specific GPU generation or vendor.
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

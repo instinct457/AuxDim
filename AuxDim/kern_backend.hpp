@@ -8,7 +8,7 @@
 //  Each backend lives in its own file (kern_backend_<name>.cpp) and is selected with its own boot argument; exactly one
 //  may be given.
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

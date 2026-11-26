@@ -6,7 +6,7 @@
 //  macOS sends to every IODisplay, probes the display hardware (implied by a backend) and applies the brightness
 //  macOS asks for through the backend (see kern_control.hpp). Without either it does nothing.
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

@@ -9,7 +9,7 @@
 //  outside amdgpu: choosing -auxdimamd is the consent to that write. Modelled on a Linux register dump of one machine
 //  (ASUS UM325U, Samsung ATNA33XC11-0) and tested on it under macOS (issue #1).
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

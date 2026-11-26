@@ -12,7 +12,7 @@
 //  dpcd_defs.h, dc_dp_types.h and link_edp_panel_control.c of amdgpu).
 //  Reads only: the writes belong to the backends (kern_backend.hpp), each with its own list of allowed registers.
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

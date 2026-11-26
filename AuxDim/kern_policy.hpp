@@ -5,7 +5,7 @@
 //  The mapping from what macOS asks for to what the panel is told. Pure integer maths, no kernel
 //  dependency, so it can be unit tested on any host.
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

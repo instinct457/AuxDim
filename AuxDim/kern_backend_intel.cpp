@@ -6,7 +6,7 @@
 //  (intel_dp_aux_backlight.c): the level in nits at 0x354. The interface itself is switched on by the firmware
 //  (0x344 bit 4, INTEL_EDP_HDR_TCON_BRIGHTNESS_AUX_ENABLE); this backend never writes 0x344, it only checks it.
 //
-//  Copyright © 2026 nickk19. All rights reserved.
+//  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
 //
 

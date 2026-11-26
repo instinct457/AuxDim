@@ -24,7 +24,7 @@
 # ---- project ---------------------------------------------------------------
 
 NAME      := AuxDim
-BUNDLE_ID := io.github.nickk19.AuxDim
+BUNDLE_ID := io.github.instinct457.AuxDim
 VERSION   := 0.4.0
 SRCDIR    := AuxDim
 

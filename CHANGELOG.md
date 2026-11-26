@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+#### Changed
+- The bundle id is now `io.github.instinct457.AuxDim` (was `io.github.nickk19.AuxDim`), after the GitHub account was renamed.
+
 ## 0.4.0 - 2026-11-11
 
 #### Added

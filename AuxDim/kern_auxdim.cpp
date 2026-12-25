@@ -196,12 +196,12 @@ void AuxDimCore::scheduleProbe(IOService *display) {
 	for (size_t i = 0; i < probedCount && i < MaxProbedDisplays; i++)
 		already |= (probed[i] == key);
 
-	if (already || probedCount >= MaxProbedDisplays) {
+	if (already) {
 		probeBusy = 0;
 		return;
 	}
 
-	probed[probedCount++] = key;
+	probed[probedCount++ % MaxProbedDisplays] = key;
 	display->retain();
 	probeDisplay = display;
 	ctlAttempts = 0;

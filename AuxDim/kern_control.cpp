@@ -357,6 +357,7 @@ void Controller::apply() {
 	dim = dimmed;
 	dimChange = dimChanged;
 	dimChanged = false;
+	const bool off = wasOff;
 	IOSimpleLockUnlock(lock);
 
 	if (have && from == target && chosen.max <= chosen.min) {
@@ -404,7 +405,8 @@ void Controller::apply() {
 		dimReport = !wakeCheck;
 	}
 
-	if (!desiredPending)
+	// A panel that is off does not answer, and waiting for it holds the framebuffer lock. The wake writes the newest level.
+	if (!desiredPending || off)
 		return;
 
 	// The range keeps every level well inside the 16 bit register (Policy::MaxMaxNits).
@@ -545,6 +547,13 @@ void Controller::verifyEntry(thread_call_param_t param0, thread_call_param_t) {
 
 void Controller::verify() {
 	if (!ready || !target)
+		return;
+
+	// Nothing to check once the panel has gone off (see apply()).
+	IOSimpleLockLock(lock);
+	const bool off = wasOff;
+	IOSimpleLockUnlock(lock);
+	if (off)
 		return;
 
 	const uint32_t expected = lastNits;

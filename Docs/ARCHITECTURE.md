@@ -107,7 +107,7 @@ First report: Lenovo IdeaPad Slim 5 14IAH8, Samsung OLED panel `ATNA40CT01-0`, W
 | 3 | Which backlight interface does the panel implement? | Both. Intel HDR TCON v1: nits capable, SDR brightness via AUX, brightness through AUX already enabled by the firmware (`0x344` = `0x10`: bit 4, `INTEL_EDP_HDR_TCON_BRIGHTNESS_AUX_ENABLE` in Linux), current level `0x354` = 399, which matches the 400 nit frame-average luminance in the EDID. VESA eDP 1.4b: AUX brightness and PWM pin supported, mode 3 (product), enable bit clear, level `0xFFFF`. The reference kext for another Samsung ATNA panel uses the Intel one (`0x354`). Phase 0.5 write test (since removed): AUX writes through the framebuffer's interface work (the VESA level registers took and returned every value) but VESA does not dim the panel while its enable bit is clear, and a 2 byte write to `0x354` was acknowledged but ignored. |
 | 4 | Does macOS emit brightness requests? | No: the display is a plain `AppleDisplay`, `param-brightness` is `absent`. It needs the ACPI `backlight` device (`Resources/ACPI/SSDT-PNLF.dsl`). |
 | 5 | Which range does macOS use? | **[verified, one machine]** With the SSDT-PNLF the display becomes an `AppleBacklightDisplay` and macOS sends two parameters: `brightness` 0...1024 (slider position) and `linear-brightness` 0...65403 (proportional to luminance); `usable-linear-brightness` starts at 655 (1%). The framebuffer's raw `bklt` is 0...65535. Phase 1 does not hard-code any of this: it reads min and max from the parameter that carried the request, prefers `linear-brightness` and publishes the range in `ctl-last`. |
-| 6 | Does the TCON forget the setup after sleep? | **[verified, one machine, display sleep]** No. With WhateverGreen's `-wex-edp-blank` the panel stays powered through display sleep: macOS sends `dsyp` off and on again, after the wake `0x344` still reads `0x10`, and the level that Phase 1 writes again reads back as expected (`ctl-wake`, `ctl-verify`). System sleep is not tested. Setting `0x344` bit 4 again when a wake clears it is a write that is not made yet. |
+| 6 | Does the TCON forget the setup after sleep? | **[verified, one machine, display sleep]** No. With WhateverGreen's `-wex-edp-blank` the panel stays powered through display sleep: macOS sends `dsyp` off and on again, after the wake `0x344` still reads `0x10`, and the level that Phase 1 writes again reads back as expected (`ctl-wake`, `ctl-verify`). System sleep is not tested. On the UX582LR below, `0x344` is cleared by every sleep and set again on wake. |
 | 7 | Which AUX write shape does the Intel nits register take? | **[verified, one machine]** A 4 byte block `[LSB, MSB, 0, 0]` at `0x354`, as the Linux driver writes it. A 2 byte write is acknowledged and ignored. The panel reads back one nit below the value written. |
 
 Second report (issue #1): ASUS UM325U (Ryzen 5 5500U, NootedRed), Samsung OLED panel `ATNA33XC11-0`. Under macOS nothing sets a
@@ -120,6 +120,11 @@ macOS **[verified, one machine]**: the firmware had already set `0x32F` and `0x3
 source OUI stayed empty and was not needed; every write read back as expected through `0x32A`, and the level was written again
 after display sleep.
 
+Third report: ASUS ZenBook Pro Duo 15 OLED UX582LR (i9-10980HK, UHD 630, WhateverGreen), Samsung OLED panel `ATNA56WR14-0`, macOS
+Ventura **[verified, one machine]**. The Intel interface is there (`0x340` = `01 57 01 00`), but under macOS `0x344` is `0x00` at boot
+and after every display or system sleep. Under Linux it is `0x10`, because i915 sets bit 4. The Intel backend now does the same, and
+levels from 10 to 528 nits read back as written.
+
 ## 5. Safety rules for the write phase
 
 - Write only to whitelisted backlight registers, and only after the probe confirmed the matching capability on that display.
@@ -128,12 +133,11 @@ after display sleep.
   panel completely, as on a Mac; `auxdimminnits` raises it). The panel stays on: the brightness keys, the slider or `auxdimnits`
   bring the light back.
 - Rate-limit AUX writes and coalesce bursts of slider events (Phase 1: one write per 30 ms, the newest value wins).
-- Write the level again on wake (Intel: only while `0x344` still enables AUX brightness; AMD: after switching its interface on
-  again if needed) and keep `-auxdimoff` working at all times.
+- Write the level again on wake, after switching the interface on again if needed, and keep `-auxdimoff` working at all times.
 - Control is opt-in, one backend argument at a time (`-auxdimintel`, `-auxdimamd`), and only attaches to a display whose interface
-  the probe found usable for that backend (Intel: advertised, enabled and readable; AMD: brightness over AUX advertised by an OLED
-  panel). Any other display is left alone. A backend switches an interface on only if the GPU's own driver does the same and no
-  firmware would: the AMD backend sets `0x32F`, the Intel backend never writes `0x344`.
+  the probe found usable for that backend (Intel: advertised and readable; AMD: brightness over AUX advertised by an OLED
+  panel). Any other display is left alone. A backend switches an interface on only if the GPU's own driver does the same:
+  the AMD backend sets `0x32F`, the Intel backend `0x344` bit 4.
 
 ## 6. Roadmap
 
@@ -141,7 +145,7 @@ after display sleep.
 |---|---|
 | 0 (done) | Observe `doIntegerSet`, read-only probe, hardware report workflow |
 | 0.5 (done) | Opt-in write test of the two level registers (removed afterwards: `auxdimnits=N` checks the write path), brightness request counters; SSDT-PNLF for the slider |
-| 1 (now) | Backends chosen by boot argument: Intel nits (`-auxdimintel`), and AMD (`-auxdimamd`, modelled on the Linux dump of issue #1 and tested on that machine); apply brightness from L1 events. Still to do: an opt-in to set `0x344` bit 4 again if a wake is ever seen to clear it |
+| 1 (now) | Backends chosen by boot argument: Intel nits (`-auxdimintel`), and AMD (`-auxdimamd`, modelled on the Linux dump of issue #1 and tested on that machine); apply brightness from L1 events. |
 | 2 | VESA backend, EDID keyed quirk table, curve and floor tuning, persistence across reboots |
 | 3 | DDC/CI backend for external monitors, per-display routing |
 | 4 | Polish: fades, packaging, documentation aimed at upstream Hackintosh guides |

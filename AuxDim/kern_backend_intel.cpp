@@ -3,8 +3,9 @@
 //  AuxDim
 //
 //  Intel HDR/SDR TCON nits interface (DPCD 0x340-0x35F), as the Linux i915 driver drives it
-//  (intel_dp_aux_backlight.c): the level in nits at 0x354. The interface itself is switched on by the firmware
-//  (0x344 bit 4, INTEL_EDP_HDR_TCON_BRIGHTNESS_AUX_ENABLE); this backend never writes 0x344, it only checks it.
+//  (intel_dp_aux_backlight.c): the level in nits at 0x354. The interface is switched on at 0x344 bit 4
+//  (INTEL_EDP_HDR_TCON_BRIGHTNESS_AUX_ENABLE). Some firmware does that. Where the bit is clear, at boot or after a display
+//  sleep, this backend sets it as i915 does, and leaves the other bits alone.
 //
 //  Copyright © 2026 instinct457. All rights reserved.
 //  Licensed under the BSD 3-Clause License, see LICENSE.
@@ -19,6 +20,7 @@ namespace {
 	// Level LSB, MSB, then 0x356 (delay frames) and 0x357 (per frame steps): the exact transaction Linux makes.
 	const Backend::Register allowed[] = {
 		{ Backlight::IntelNitsAddress, 4 },
+		{ Backlight::IntelControlAddress, 1 },
 	};
 
 	bool usable(const Backlight::Caps &caps, const char *&reason) {
@@ -28,8 +30,6 @@ namespace {
 			reason = "the panel does not advertise the Intel nits interface";
 		else if (!caps.intelSdrAux)
 			reason = "the panel does not accept Intel brightness over AUX";
-		else if (!caps.intelNitsEnabled)
-			reason = "brightness through AUX is not enabled (DPCD 0x344 bit 4 is clear)";
 		else if (!caps.haveIntelLevel)
 			reason = "the Intel nits level could not be read";
 		else {
@@ -41,9 +41,19 @@ namespace {
 
 	IOReturn activate(IOI2CInterface *aux, uint8_t &mode, bool &switched, bool &on) {
 		switched = false;
+		on = false;
 		IOReturn ret = Backlight::readIntelControl(aux, mode);
-		on = ret == kIOReturnSuccess && (mode & Backlight::IntelBrightnessAuxEnable) != 0;
-		return ret;
+		if (ret != kIOReturnSuccess)
+			return ret;
+		if ((mode & Backlight::IntelBrightnessAuxEnable) == 0) {
+			const uint8_t enabled = mode | Backlight::IntelBrightnessAuxEnable;
+			ret = Backend::writeRegister(aux, allowed, arrsize(allowed), Backlight::IntelControlAddress, &enabled, 1);
+			if (ret != kIOReturnSuccess)
+				return ret;
+			switched = true;
+		}
+		on = true;
+		return kIOReturnSuccess;
 	}
 
 	IOReturn write(IOI2CInterface *aux, uint32_t nits) {

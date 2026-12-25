@@ -4,7 +4,7 @@ GPU-agnostic brightness control for displays that macOS cannot dim through the u
 OLED eDP panels dimmed over the DisplayPort AUX channel, and (later) external monitors dimmed over DDC/CI.
 It is a [Lilu](https://github.com/acidanthera/Lilu) plugin for Hackintosh.
 
-**Status: Phase 1, opt-in, tested on two machines (one Intel, one AMD).** Brightness control goes through a
+**Status: Phase 1, opt-in, tested on three machines (two Intel, one AMD).** Brightness control goes through a
 backend, chosen with its boot argument: `-auxdimintel` applies the brightness macOS asks for through the Intel nits interface (DPCD
 `0x354`), which is what the Lenovo IdeaPad Slim 5 14IAH8 panel `ATNA40CT01-0` turned out to need; `-auxdimamd` does the same
 through AMD's backlight interface, the one the Linux amdgpu driver uses for OLED panels (tested on an ASUS UM325U with NootedRed). With `-auxdimprobe` instead
@@ -24,7 +24,7 @@ Details and caveats are in the architecture document.
 
 - Lilu 1.7.1 or newer, loaded before this plugin (1.7.1 is the first release that loads on macOS 26 without `-lilubetaall`);
   built and tested with 1.7.2
-- macOS Catalina to Tahoe is the range the plugin accepts; it has only been tested on Tahoe
+- macOS Catalina to Tahoe is the range the plugin accepts; it has only been tested on Tahoe and Ventura
 - For brightness control the internal panel must show up with a brightness slider in macOS (on a Hackintosh that normally means an
   `SSDT-PNLF`, a generic one is in [Resources/ACPI](Resources/ACPI)); this plugin does not create the slider. Not needed for the probe
 

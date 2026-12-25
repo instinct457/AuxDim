@@ -19,14 +19,14 @@ control stays off. It is opt-in, off by default, and it was written for one mach
    taken as the maximum, because the firmware may have left it anywhere.
 3. The level is written through the framebuffer's native AUX interface. Intel: the 4 byte block `[LSB, MSB, 0, 0]` to `0x354`.
    AMD: the level in millinits with a 50 ms transition, 6 bytes to `0x320`, then `1` to `0x32E`, as amdgpu does. Before the first
-   write to a display the backend checks that the panel takes its level from AUX (`ctl-activate`): the Intel backend reads
-   `0x344` and never writes it, the AMD backend switches its interface on (`0x32F` = 1) if it is off, as amdgpu does when it powers
-   the panel up. Once the slider has been still for 0.6 s the level is read back (`ctl-verify`; AMD: the current average at
-   `0x32A`); the panel needs that long to ramp.
+   write to a display the backend checks that the panel takes its level from AUX (`ctl-activate`) and switches the interface on if
+   it is off: Intel at `0x344` bit 4, as i915 does, AMD at `0x32F`, as amdgpu does when it powers the panel up. Once the slider
+   has been still for 0.6 s the level is read back (`ctl-verify`; AMD: the current average at `0x32A`); the panel needs that long
+   to ramp.
    If the write fails (framebuffer not powered yet, at boot or just after wake) the level is kept and retried after 1, 2, 4, 8 and
    16 seconds; a new request replaces it and starts the count again.
-4. The controller attaches only to a display whose interface the probe found usable for the backend. Intel: advertised, enabled
-   by the firmware (`0x344` bit 4) and readable (`intel-state` in the probe output). AMD: brightness over AUX advertised by an OLED
+4. The controller attaches only to a display whose interface the probe found usable for the backend. Intel: advertised
+   and readable (`intel-state` in the probe output). AMD: brightness over AUX advertised by an OLED
    panel (`0x317`, `amd-state`). On any other display it stays inert and says so in `ctl-state`. Requests from other
    displays are ignored (`ctl-foreign`); before the first attach, a display without a backlight (an external monitor) cannot
    displace the panel's waiting request. If the framebuffer terminates the panel's IODisplay and creates a new one, the
@@ -37,9 +37,8 @@ control stays off. It is opt-in, off by default, and it was written for one mach
    30 s, 40 attempts in all) and the brightness macOS asked for in the meantime is applied as soon as the panel answers.
 6. When the display comes back on after having been off (the `dsyp` parameter goes from off to on; the dimming before display
    sleep does not count), the level is written again after 0.2 s, with the same retries, after the same check as before the first
-   write. Intel: if `0x344` bit 4 is clear the level is not written, since the panel would ignore it; turning the bit back on is
-   not done yet. AMD: `0x32F` is set again if the panel lost it. `ctl-wake` reports what was found. A display without a `dsyp`
-   parameter gets no such restore (`power-last` never appears).
+   write. `0x344` bit 4 (Intel) or `0x32F` (AMD) is set again if the panel lost it. `ctl-wake` reports what was found. A display
+   without a `dsyp` parameter gets no such restore (`power-last` never appears).
 7. With `halfdim` on (`pmset -g`), macOS dims the display a few seconds before display sleep (`dsyp` goes from on to dimmed). A Mac
    halves its backlight there; the controller writes half the level, never below the floor, and the whole level again when the
    display is on again. If the display sleeps instead, step 6 brings back the whole level on wake. `ctl-dim` reports both.
@@ -68,7 +67,7 @@ ioreg -rc IODisplay -l -w0
 
 | Property | Meaning |
 |---|---|
-| `ctl-state` | `ready: ... floor...max nits ...` once attached; `waiting: ...` while the panel does not answer (with the error code and the attempt number); `inert on this display: <reason>` when it can never attach (no AUX interface, Intel nits interface not advertised, brightness through AUX not enabled in `0x344`, no luminance range in the EDID, gave up); `detached: ...` when the display went away and its replacement is not vetted yet |
+| `ctl-state` | `ready: ... floor...max nits ...` once attached; `waiting: ...` while the panel does not answer (with the error code and the attempt number); `inert on this display: <reason>` when it can never attach (no AUX interface, Intel nits interface not advertised, no luminance range in the EDID, gave up); `detached: ...` when the display went away and its replacement is not vetted yet |
 | `ctl-last` | The last applied request: parameter, value, range, resulting nits, `ret` of the write, counters |
 | `ctl-verify` | What the panel itself reports about 0.6 s after the last write (it reads one nit below the value written, that counts as "as expected") |
 | `ctl-timing` | How long the AUX transfers of a write take (last, average, maximum). The framebuffer lock is held that long, and macOS waits for it with every brightness request |

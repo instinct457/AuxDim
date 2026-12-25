@@ -4,6 +4,8 @@
 
 #### Changed
 - The bundle id is now `io.github.instinct457.AuxDim` (was `io.github.nickk19.AuxDim`), after the GitHub account was renamed.
+- `-auxdimintel` switches brightness through AUX on (`0x344` bit 4) where it is off, at the start and after a wake, as i915 does.
+  Before, such a panel was left alone. Tested on an ASUS UX582LR, whose panel starts with it off and loses it at every sleep.
 
 ## 0.4.0 - 2026-11-11
 

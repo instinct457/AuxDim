@@ -8,6 +8,7 @@
 #### Fixed
 - A brightness request while the display was off was tried six times in half a minute. The panel does not answer then, and each
   try held the framebuffer lock for up to 0.3 s. The newest level is now written when the display is on again.
+- The probe ignored every new display after the eighth since the start. It now remembers the last eight.
 
 ## 0.4.0 - 2026-11-11
 
